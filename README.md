@@ -1,6 +1,6 @@
 # GreenTech Analytics climate API
 
-The same Python processing module runs behind AWS Lambda and Azure Functions. It compares the current OpenWeatherMap temperature with historical monthly temperatures from a packaged dataset.
+The same Python processing module runs behind AWS Lambda and Azure Functions. It returns a live OpenWeatherMap city temperature alongside annual country-level temperature and CO₂ summaries for India.
 
 ## Architecture
 
@@ -26,7 +26,7 @@ flowchart LR
 
 ## Prepare the historical data
 
-Save a normalized subset of the assigned Kaggle dataset as `history.csv` beside `climate.py`. Use the header `city,date,temperature_c`. Use an unambiguous location string such as `Delhi,IN` (quote it in CSV), ISO dates such as `2000-01-01`, and Celsius values. Retain one row per location and month, omit missing temperatures, and document the dataset URL, license, original fields, and cleaning steps. The app averages the rows in the CSV for the observation's UTC month, so include only the chosen baseline years. The prototype calculates temperature comparisons. Describe the geographic scope of any CO₂ series separately before extending it to include that series.
+The supplied `history.csv` was derived from `climate_change_dataset.csv` in the provided Kaggle archive. It uses `Country`, `Year`, `Avg Temperature (°C)`, and `CO2 Emissions (Tons/Capita)`. The source contains 70 India records across 23 years from 2000 through 2023, with no India record for 2010. For each year, take the arithmetic mean of the temperature rows and the CO₂ rows and record the source row count. To summarize across years, the API gives each available year equal weight. The source has country and year fields, so the API reports its country-level metrics alongside the live city reading. Add the original Kaggle URL and license when you have them.
 
 ## Deploy
 
@@ -38,7 +38,7 @@ Save a normalized subset of the assigned Kaggle dataset as `history.csv` beside 
 
 `GET /climate-summary?city=Delhi%2CIN` accepts a supported location and requires an OAuth bearer access token at the platform edge. The application sends its separate weather API key to OpenWeatherMap over HTTPS. [OpenWeatherMap Current Weather API](https://openweathermap.org/current)
 
-Success returns JSON with the location, observation timestamp in UTC, live and historical temperatures in Celsius, difference, first and last baseline years represented, and historical sample count. Application errors return an `error` field. A 400 indicates missing or invalid input, 404 a missing location or month, 502 an upstream error, and 503 unavailable configuration or historical data. Authentication failures come from the provider gateway.
+Success returns JSON with the city, observation timestamp in UTC, live temperature in Celsius, historical country code and granularity, mean annual temperature in Celsius, mean annual CO₂ in tons per capita, the earliest and latest historical years, and counts of represented years and original records. Application errors return an `error` field. A 400 indicates missing or invalid input, 404 a country outside the packaged dataset, 502 an upstream error, and 503 unavailable configuration or historical data. Authentication failures come from the provider gateway.
 
 ## Compare the deployments
 
